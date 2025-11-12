@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contact Form</title>
+    <link rel="stylesheet" href="form_style.css">
+</head>
+<body>
+    <header>
+        <h1 id="contact-heading">Contact Form with JS</h1>
+        <button id="theme-toggle" class="theme-toggle" hidden aria-live="polite" title="Toggle light/dark theme">Toggle Theme</button>
+    </header>
+
+    <main>
+        <form action="https://httpbin.org/post" method="post" accept-charset="UTF-8" autocomplete="on" aria-labelledby="contact-heading">
+            <input type="hidden" name="possible_bot" value="true">
+            <input type="hidden" name="form-errors" id="form-errors" value="[]">
+    <script>
+      window.addEventListener('DOMContentLoaded', function () {
+        const form = document.querySelector('form');
+        const hiddenErrors = document.getElementById('form-errors');
+        const form_errors = [];
+
+        function getOutputs(field) {
+          const error = document.getElementById(field.id + '-error');
+          const info = document.getElementById(field.id + '-info') ||
+                       document.getElementById(field.id + '-help') || null;
+          return { error, info };
+        }
+
+        function setError(field, message, fadeMillis) {
+          const { error } = getOutputs(field);
+          if (!error) return;
+          error.style.opacity = '1';
+          error.textContent = message || '';
+          if (fadeMillis && message) {
+            window.setTimeout(() => {
+              error.style.transition = 'opacity 300ms linear';
+              error.style.opacity = '0';
+              window.setTimeout(() => {
+                error.textContent = '';
+                error.style.removeProperty('opacity');
+                error.style.removeProperty('transition');
+              }, 320);
+            }, fadeMillis);
+          }
+        }
+        function flashField(field) {
+          const original = field.style.backgroundColor;
+          field.style.backgroundColor = 'rgba(255, 0, 0, 0.12)';
+          window.setTimeout(() => {
+            field.style.backgroundColor = original || '';
+          }, 160);
+        }
+
+        function charAllowRegex(field) {
+          const p = field.getAttribute('pattern');
+          if (!p) return null;
+          const m = p.match(/^\^\[([^\]]+)\]\+\$/);
+          if (!m) return null; 
+          try {
+            return new RegExp('^[' + m[1] + ']$');
+          } catch (_) {
+            return null;
+          }
+        }
+
+        const fields = Array.from(form.querySelectorAll('input, textarea')).filter(el => el.id);
+
+        fields.forEach(field => {
+          const charRx = charAllowRegex(field);
+          if (field.type === 'email') {
+            field.addEventListener('beforeinput', (e) => {
+              if (e.inputType === 'insertText' && /\s/.test(e.data || '')) {
+                e.preventDefault();
+                flashField(field);
+                setError(field, 'Spaces are not allowed in email.', 1500);
+                form_errors.push({ name: field.name || field.id, id: field.id, type: 'mask', reason: 'whitespace', value: field.value, ts: Date.now() });
+              }
+            });
+            return; 
+          }
+          if (!charRx) return;
+          field.addEventListener('beforeinput', (e) => {
+            if (e.inputType === 'insertText') {
+              const ch = e.data || '';
+              if (ch && !charRx.test(ch)) {
+                e.preventDefault();
+                flashField(field);
+                setError(field, 'Illegal character: \"' + ch + '\"', 1500);
+                form_errors.push({ name: field.name || field.id, id: field.id, type: 'mask', reason: 'illegalChar', char: ch, value: field.value, ts: Date.now() });
+              }
+            }
+          });
+          field.addEventListener('input', () => {
+            const v = field.value;
+            let filtered = '';
+            for (const ch of v) filtered += charRx.test(ch) ? ch : '';
+            if (filtered !== v) {
+              field.value = filtered;
+              flashField(field);
+              setError(field, 'Removed illegal characters.', 1200);
+              form_errors.push({ name: field.name || field.id, id: field.id, type: 'sanitize', removed: v.length - filtered.length, value: filtered, ts: Date.now() });
+            }
+          });
+        });
+
+        function messageFor(field) {
+          const v = field.validity;
+          if (v.valueMissing) return 'This field is required.';
+          if (v.typeMismatch) return 'Enter a valid ' + (field.type || 'value') + '.';
+          if (v.patternMismatch) return field.title || 'Use an allowed format.';
+          if (v.tooShort) return 'Too short. Minimum is ' + field.minLength + ' characters.';
+          if (v.tooLong) return 'Too long. Maximum is ' + field.maxLength + ' characters.';
+          if (v.rangeUnderflow) return 'Value is too low.';
+          if (v.rangeOverflow) return 'Value is too high.';
+          if (v.stepMismatch) return 'Use a valid step value.';
+          if (v.badInput) return 'Enter a valid value.';
+          return '';
+        }
+
+        function validateField(field, {showMessage = true} = {}) {
+          field.setCustomValidity('');
+          const ok = field.checkValidity();
+          if (!ok) {
+            const msg = messageFor(field);
+            field.setCustomValidity(msg);
+            if (showMessage) setError(field, msg);
+          } else {
+            setError(field, '');
+          }
+          return ok;
+        }
+
+        fields.forEach(field => {
+          field.addEventListener('input', () => validateField(field, {showMessage: false}));
+          field.addEventListener('blur', () => validateField(field, {showMessage: true}));
+        });
+
+        form.addEventListener('invalid', (e) => {
+          const field = e.target;
+          const msg = messageFor(field) || 'Invalid value.';
+          setError(field, msg);
+          form_errors.push({ name: field.name || field.id, id: field.id, type: 'invalid', message: msg, value: field.value, ts: Date.now() });
+        }, true);
+
+        const comments = document.getElementById('comments');
+        const commentsInfo = document.getElementById('comments-help');
+        function updateCount() {
+          const max = comments.maxLength > 0 ? comments.maxLength : 2000;
+          const remaining = Math.max(0, max - comments.value.length);
+          if (commentsInfo) {
+            commentsInfo.textContent = remaining + ' characters remaining';
+            if (remaining <= Math.ceil(max * 0.1)) {
+              commentsInfo.style.color = '#b00020';
+            } else if (remaining <= Math.ceil(max * 0.2)) {
+              commentsInfo.style.color = '#b26a00';
+            } else {
+              commentsInfo.style.color = '';
+            }
+          }
+          if (comments.value.length > max) {
+            comments.value = comments.value.slice(0, max);
+            setError(comments, 'Too long. Maximum is ' + max + ' characters.', 1500);
+            form_errors.push({ name: comments.name || comments.id, id: comments.id, type: 'overflow', value: comments.value.length, limit: max, ts: Date.now() });
+          }
+        }
+        if (comments) {
+          comments.addEventListener('input', updateCount);
+          updateCount();
+        }
+
+        form.addEventListener('submit', (e) => {
+          let allOk = true;
+          fields.forEach(f => {
+            const ok = validateField(f, {showMessage: true});
+            if (!ok) allOk = false;
+          });
+          hiddenErrors.value = JSON.stringify(form_errors);
+          if (!allOk) {
+            e.preventDefault();
+            const firstInvalid = fields.find(f => !f.checkValidity());
+            if (firstInvalid) firstInvalid.focus();
+          }
+        });
+
+        form.addEventListener('reset', () => {
+          window.setTimeout(() => {
+            fields.forEach(f => setError(f, ''));
+            form_errors.length = 0;
+            hiddenErrors.value = '[]';
+            if (comments) updateCount();
+          }, 0);
+        });
+      });
+    </script>
+            <fieldset>
+                <legend>Contact Information</legend>
+
+                <div>
+                    <label for="name">Name<span aria-hidden="true"> *</span></label>
+                    <input id="name" name="name" type="text" required autocomplete="name" inputmode="text" placeholder="Your full name" minlength="2" maxlength="100" pattern="^[A-Za-z0-9 .,'-]+$" title="Use letters, numbers, spaces, and . , ' - only" aria-describedby="name-info name-error" />
+                    <output id="name-error" for="name" aria-live="polite"></output>
+                    <output id="name-info" for="name">Use letters, numbers, spaces, and . , ' -</output>
+                </div>
+
+                <div>
+                    <label for="email">Email<span aria-hidden="true"> *</span></label>
+                    <input id="email" name="email" type="email" required autocomplete="email" inputmode="email" placeholder="you@example.com" maxlength="254" pattern="^[^\s@]+@[^\s@]+\.[^\s@]+$" title="Enter a valid email like name@example.com" aria-describedby="email-info email-error" />
+                    <output id="email-error" for="email" aria-live="polite"></output>
+                    <output id="email-info" for="email">Format: name@example.com</output>
+                </div>
+            </fieldset>
+
+            <fieldset>
+                <legend>Message Details</legend>
+
+                <div>
+                    <label for="subject">Subject</label>
+                    <input id="subject" name="subject" type="text" placeholder="What is this about?" inputmode="text" maxlength="120" pattern="^[A-Za-z0-9 .,'\-:;?()!]+$" title="Use letters, numbers, spaces, and common punctuation" aria-describedby="subject-info subject-error" />
+                    <output id="subject-error" for="subject" aria-live="polite"></output>
+                    <output id="subject-info" for="subject">Up to 120 chars. Common punctuation allowed.</output>
+                </div>
+
+                <div>
+                    <label for="comments">Comments<span aria-hidden="true"> *</span></label>
+                    <textarea id="comments" name="comments" required rows="6" maxlength="2000" placeholder="Write your message here..." aria-describedby="comments-help comments-error" spellcheck="true"></textarea>
+                    <output id="comments-error" for="comments" aria-live="polite"></output>
+                    <output id="comments-help" for="comments">Max 2000 characters.</output>
+                </div>
+            </fieldset>
+
+            <div>
+                <button type="submit">Send Message</button>
+                <button type="reset">Reset</button>
+            </div>
+        </form>
+    </main>
+    
+    <script>
+      (function(){
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const saved = localStorage.getItem('theme');
+        const root = document.documentElement;
+        const btn = document.getElementById('theme-toggle');
+        const current = saved || (prefersDark ? 'dark' : 'light');
+        function apply(t){ root.dataset.theme = t; if(btn){ btn.textContent = t === 'dark' ? 'Light Mode' : 'Dark Mode'; btn.hidden = false; } }
+        apply(current);
+        btn && btn.addEventListener('click', () => {
+          const next = (root.dataset.theme === 'dark') ? 'light' : 'dark';
+          const set = () => { apply(next); localStorage.setItem('theme', next); };
+          if (document.startViewTransition) document.startViewTransition(set); else set();
+        });
+
+        document.addEventListener('click', (e) => {
+          const a = e.target.closest('a');
+          if (!a || a.target || a.hasAttribute('download')) return;
+          const url = new URL(a.href, location.href);
+          if (url.origin !== location.origin) return;
+          if (!document.startViewTransition) return;
+          e.preventDefault();
+          document.startViewTransition(() => { location.href = url.href; });
+        });
+      })();
+    </script>
+    <noscript>
+      <p style="padding: .5rem 1rem;">Note: Dark mode toggle and transitions require JavaScript.</p>
+    </noscript>
+  </body>
+  </html>

@@ -20,6 +20,7 @@
         <li><a href="custom.html"><em>Custom Elements</em></a></li>
         <li><a href="experiments.html"><em>Experiments</em></a></li>
       </ul>
+      <button id="theme-toggle" class="theme-toggle" hidden aria-live="polite" title="Toggle light/dark theme">Toggle Theme</button>
     </nav>
   </header>
 
@@ -150,6 +151,40 @@
   </footer>
 
   <script>
+    (function(){
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const saved = localStorage.getItem('theme');
+      const current = saved || (prefersDark ? 'dark' : 'light');
+      const root = document.documentElement;
+      const btn = document.getElementById('theme-toggle');
+
+      function applyTheme(t){
+        root.dataset.theme = t;
+        btn && (btn.textContent = t === 'dark' ? 'Light Mode' : 'Dark Mode');
+      }
+      applyTheme(current);
+      if (btn) btn.hidden = false;
+
+      function switchTheme(){
+        const next = (root.dataset.theme === 'dark') ? 'light' : 'dark';
+        const set = () => { applyTheme(next); localStorage.setItem('theme', next); };
+        if (document.startViewTransition) document.startViewTransition(set); else set();
+      }
+      btn && btn.addEventListener('click', switchTheme);
+
+      document.addEventListener('click', function(e){
+        const a = e.target.closest('a');
+        if (!a || a.target || a.hasAttribute('download')) return;
+        const url = new URL(a.href, location.href);
+        if (url.origin !== location.origin) return;
+        if (!document.startViewTransition) return; 
+        e.preventDefault();
+        document.startViewTransition(() => { location.href = url.href; });
+      });
+    })();
   </script>
+  <noscript>
+    <p style="padding: .5rem 1rem;">Note: Dark mode toggle and transitions require JavaScript.</p>
+  </noscript>
 </body>
 </html>

@@ -1,16 +1,36 @@
 @import url('https://fonts.googleapis.com/css2?family=Momo+Signature&family=Roboto+Mono:ital,wght@0,100..700;1,100..700&display=swap');
 
 :root{
-  --bg: light-dark(#fafcff, #0b0d10);
-  --text: light-dark(#1e6fe9, #e8eef2);
-  --brand: #6ccff6;
+  /* Theme tokens */
+  --bg: #fafcff;
+  --text: #0a0c10;
+  --brand: #1e6fe9;
   --accent: #b794f6;
+  --muted: #4b5563;
+  --surface: #ffffff;
+  --border: #cbd5e1;
+  --link: #0b63e6;
+  --focus: #1a73e8;
+
   --gap: 1rem;
   --radius: .75rem;
   --maxw: 70rem;
   --fs-lg: clamp(1.25rem, 2.4vw, 2rem);
   --header-h: 4rem;
-  color-scheme: light dark;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"]{
+  --bg: #0b0d10;
+  --text: #e8eef2;
+  --brand: #6ccff6;
+  --accent: #c7a6ff;
+  --muted: #9aa4b2;
+  --surface: #0f1318;
+  --border: #334155;
+  --link: #8ab4ff;
+  --focus: #61a0ff;
+  color-scheme: dark;
 }
 
 *{ box-sizing: border-box; }
@@ -28,8 +48,9 @@ body.container{
 .site-header{
   padding: 1em;
   position: sticky; top: 0; z-index: 10;
-  background: color-mix(in oklab, var(--bg) 85%, black 15%);
+  background: var(--surface);
   backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--border);
 }
 .site-header .header-inner{ padding: .5rem 1rem; }
 .site-header h1{ margin: 0; font-size: var(--fs-lg); }
@@ -50,7 +71,7 @@ body.container{
   border-radius: .7rem;
   transition: background-color 150ms ease, transform 120ms ease;
 }
-.nav-list a:hover{ background: color-mix(in oklab, var(--brand, blue), transparent 88%); }
+.nav-list a:hover{ background: color-mix(in oklab, var(--brand), transparent 88%); }
 @media (hover: none){
   .nav-list a{ background: color-mix(in oklab, var(--brand, blue), transparent 94%); }
   .nav-list a:active{ transform: scale(.98); }
@@ -65,7 +86,7 @@ body.container{
   flex: 1;
 }
 .section{ padding-block: 1rem; display: flex; flex-direction: column; gap: .75rem; }
-.section > h2{ margin: 0; color: var(--brand, blue); }
+.section > h2{ margin: 0; color: var(--brand); }
 
 /* Projects */
 .cards{
@@ -75,8 +96,8 @@ body.container{
 .cards > li{ flex: 1 1 100%; min-width: 16rem; }
 
 .card{
-  background: color-mix(in oklab, var(--bg), white 3%);
-  border: 1px solid color-mix(in oklab, var(--brand, blue), transparent 75%);
+  background: var(--surface);
+  border: 1px solid color-mix(in oklab, var(--brand), transparent 75%);
   border-radius: var(--radius);
   padding: 1rem;
   transition: transform 180ms ease, box-shadow 180ms ease;
@@ -86,7 +107,7 @@ body.container{
 .card span{
   display: inline-block; margin-top: .5em; margin-right: .5em;
   padding: .25em .65em; border-radius: 999px; font-size: .875rem;
-  background: color-mix(in oklab, var(--accent, purple), transparent 85%);
+  background: color-mix(in oklab, var(--accent), transparent 85%);
 }
 
 img, svg, video{ max-width: 100%; height: auto; display: block; }
@@ -111,9 +132,9 @@ img, svg, video{ max-width: 100%; height: auto; display: block; }
 .experience-images figcaption{ font-size: .875rem; opacity: .8; margin-top: .25rem; text-align: center; }
 
 .experience-section article{
-  border-left: 3px solid var(--brand, blue);
+  border-left: 3px solid var(--brand);
   padding: .75rem 1rem; border-radius: .5rem;
-  background: color-mix(in oklab, var(--brand, blue), transparent 92%);
+  background: color-mix(in oklab, var(--brand), transparent 92%);
 }
 
 .viz-section svg{
@@ -153,14 +174,14 @@ img, svg, video{ max-width: 100%; height: auto; display: block; }
     font-size: 1rem;
     padding: .9em 1em;
     border-radius: .7rem;
-    border: 1px solid color-mix(in oklab, var(--bg), black 20%);
+    border: 1px solid var(--border);
     color: var(--text);
-    background: color-mix(in oklab, var(--bg), black 5%);
+    background: color-mix(in oklab, var(--bg), black 3%);
   }
 
   button {
     font-weight: 600;
-    background: color-mix(in oklab, var(--brand, blue), transparent 70%);
+    background: color-mix(in oklab, var(--brand), transparent 70%);
 
     &:hover {
       filter: brightness(1.05);
@@ -170,6 +191,30 @@ img, svg, video{ max-width: 100%; height: auto; display: block; }
       transform: scale(.98);
     }
   }
+}
+
+/* Theme toggle button */
+.theme-toggle {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .5rem .85rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+.theme-toggle:hover{ background: color-mix(in oklab, var(--brand), transparent 88%); }
+
+/* View Transition API: simple cross-fade */
+@supports (view-transition-name: root) {
+  html { view-transition-name: root; }
+  ::view-transition-old(root) { animation: fade-out .25s ease both; }
+  ::view-transition-new(root) { animation: fade-in  .25s ease both; }
+  @keyframes fade-out { from { opacity: 1 } to { opacity: 0 } }
+  @keyframes fade-in  { from { opacity: 0 } to { opacity: 1 } }
 }
 
 /* Different device sizes */

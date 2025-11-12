@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contact Form</title>
+    <link rel="stylesheet" href="form_style.css">
+</head>
+<body>
+    <header>
+        <h1 id="contact-heading">Contact Form</h1>
+    </header>
+
+    <main>
+        <form action="https://httpbin.org/post" method="post" accept-charset="UTF-8" autocomplete="on" aria-labelledby="contact-heading">
+            <input type="hidden" name="possible_bot" value="true">
+
+            <fieldset>
+                <legend>Contact Information</legend>
+
+                <div>
+                    <label for="name">Name<span aria-hidden="true"> *</span></label>
+                    <input id="name" name="name" type="text" required autocomplete="name" inputmode="text" placeholder="Your full name" minlength="2" maxlength="100" pattern="^[A-Za-z0-9 .,'-]+$" title="Use letters, numbers, spaces, and . , ' - only" aria-describedby="name-info name-error" />
+                    <output id="name-error" for="name" aria-live="polite"></output>
+                    <output id="name-info" for="name">Use letters, numbers, spaces, and . , ' -</output>
+                </div>
+
+                <div>
+                    <label for="email">Email<span aria-hidden="true"> *</span></label>
+                    <input id="email" name="email" type="email" required autocomplete="email" inputmode="email" placeholder="you@example.com" maxlength="254" pattern="^[^\s@]+@[^\s@]+\.[^\s@]+$" title="Enter a valid email like name@example.com" aria-describedby="email-info email-error" />
+                    <output id="email-error" for="email" aria-live="polite"></output>
+                    <output id="email-info" for="email">Format: name@example.com</output>
+                </div>
+            </fieldset>
+
+            <fieldset>
+                <legend>Message Details</legend>
+
+                <div>
+                    <label for="subject">Subject</label>
+                    <input id="subject" name="subject" type="text" placeholder="What is this about?" inputmode="text" maxlength="120" pattern="^[A-Za-z0-9 .,'\-:;?()!]+$" title="Use letters, numbers, spaces, and common punctuation" aria-describedby="subject-info subject-error" />
+                    <output id="subject-error" for="subject" aria-live="polite"></output>
+                    <output id="subject-info" for="subject">Up to 120 chars. Common punctuation allowed.</output>
+                </div>
+
+                <div>
+                    <label for="comments">Comments<span aria-hidden="true"> *</span></label>
+                    <textarea id="comments" name="comments" required rows="6" maxlength="2000" placeholder="Write your message here..." aria-describedby="comments-help comments-error" spellcheck="true"></textarea>
+                    <output id="comments-error" for="comments" aria-live="polite"></output>
+                    <output id="comments-help" for="comments">Max 2000 characters.</output>
+                </div>
+            </fieldset>
+
+            <div>
+                <button type="submit">Send Message</button>
+                <button type="reset">Reset</button>
+            </div>
+        </form>
+    </main>
+    
+    <noscript>
+      <p style="padding: .5rem 1rem;">Note: Dark mode toggle and transitions require JavaScript.</p>
+    </noscript>
+</body>
+</html>
